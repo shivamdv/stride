@@ -33,13 +33,14 @@ try{
  if(lastSaved){const saved=JSON.parse(lastSaved);profile=saved.profile;logs=saved.logs}
  else{localStorage.setItem(KEY+'-test','1');localStorage.removeItem(KEY+'-test')}
 }catch{warnStorage()}
-function save(){
+function save(fromCloud=false){
  try{
   if(unavailable)return;
   if((localStorage.getItem(KEY)||'')!==lastSaved){
     unavailable=true;$('#storage').innerHTML='Another tab changed this log. Export a backup of this tab, then reload before continuing.';return
   }
-  lastSaved=JSON.stringify({version:1,profile,logs});localStorage.setItem(KEY,lastSaved)
+  lastSaved=JSON.stringify({version:1,profile,logs});localStorage.setItem(KEY,lastSaved);
+  if(!fromCloud)window.StrideSheets?.saved()
  }catch{warnStorage()}
 }
 function toast(s){$('#toast').textContent=s;$('#toast').hidden=false;clearTimeout(toastId);toastId=setTimeout(()=>$('#toast').hidden=true,3400)}
@@ -64,11 +65,12 @@ function milestone(){
  return btn('goals',icon('Flag',18)+`<span>${left>0?'<b>'+left+(left===1?' day':' days')+'</b> to wedding':left===0?'Wedding day':'12-week goal'}</span>`,'milestone')
 }
 function render(){
- $('#top').innerHTML=`<div class="wrap bar">${btn('tab:Today','<img alt="" src="assets/mark.svg">Stride','brand','Stride home')}<nav aria-label="Main">${tabs.map(([t,k])=>btn('tab:'+t,icon(k,18)+t,'navbtn '+(page===t?'selected':''))).join('')}</nav><div class="tools">${btn('guide',icon('CircleHelp',21),'help','Training guide') }${btn('settings',profile.name?esc([...profile.name][0].toUpperCase()):icon('UserRound',20),'avatar','Profile and settings')}</div></div>`;
+ $('#top').innerHTML=`<div class="wrap bar">${btn('tab:Today','<img alt="" src="assets/mark.svg">Stride','brand','Stride home')}<nav aria-label="Main">${tabs.map(([t,k])=>btn('tab:'+t,icon(k,18)+t,'navbtn '+(page===t?'selected':''))).join('')}</nav><div class="tools"><span id="sheetSignal"></span>${btn('guide',icon('CircleHelp',21),'help','Training guide') }${btn('settings',profile.name?esc([...profile.name][0].toUpperCase()):icon('UserRound',20),'avatar','Profile and settings')}</div></div>`;
  $('#top .selected')?.setAttribute('aria-current','page');
  $('#main').className='wrap';
  $('#main').innerHTML=(page==='Today'?dashboard:page==='Plan'?calendar:page==='Meals'?food:progress)();
- $('#foot').innerHTML=`<div class="wrap foot">${meta('LockKeyhole',unavailable?'Temporary session':'Saved in this browser')}<div>${btn('guide','Safety & sources','textbtn')}${btn('backup','Back up data','textbtn')}</div></div>`;
+ $('#foot').innerHTML=`<div class="wrap foot"><span id="syncFoot">${meta('LockKeyhole',unavailable?'Temporary session':'Saved in this browser')}</span><div>${btn('guide','Safety & sources','textbtn')}${btn('backup','Back up data','textbtn')}</div></div>`;
+ window.StrideSheets?.paint();
 }
 function dateRange(w){const start=isoAt(w*7),end=isoAt(w*7+6);return fmt(start)+' – '+(start.slice(0,7)===end.slice(0,7)?Number(end.slice(-2)):fmt(end))}
 function arrows(w,act){
@@ -193,7 +195,7 @@ function progress(){
  const bars=PHASES.map((_,w)=>{const ds=PLAN.slice(w*7,w*7+7),full=ds.filter(d=>summary(d.index).status==='Complete').length,part=ds.filter(d=>summary(d.index).active).length-full;
   return btn('chart:'+w,`<span class="bartrack"><i style="height:${100*full/5}%"></i><em style="height:${100*part/5}%"></em></span><small>${w+1}</small>`,'barcol',`Week ${w+1}, ${full} complete, ${part} partial`)}).join('');
  return heading('Your progress','Training log · 12 weeks',btn('excel',icon('FileSpreadsheet',18)+'Export Excel','primary'))+
- `<div class="stats">${card('CircleCheck','Sessions complete',done,'/ 58')+card('Clock3','Time logged',minutes,'min')+card('Scale','Latest weight',latest('weight')?record(latest('weight').index).weight:'—','kg')+card('Ruler','Latest waist',latest('waist')?record(latest('waist').index).waist:'—','cm')}</div>
+ `<section id="syncPanel" class="card" aria-label="Google Sheets sync"><p>Loading sync. If this stays visible, refresh or check that sync.js was uploaded.</p></section><div class="stats">${card('CircleCheck','Sessions complete',done,'/ 58')+card('Clock3','Time logged',minutes,'min')+card('Scale','Latest weight',latest('weight')?record(latest('weight').index).weight:'—','kg')+card('Ruler','Latest waist',latest('waist')?record(latest('waist').index).waist:'—','cm')}</div>
  <div class="twocol"><div class="stack"><section class="card pad"><div class="row"><h2>Weekly activity</h2><span class="small muted">Sessions</span></div><div class="graph">${bars}</div><div class="legend small"><span>Complete</span><span>Partial or in progress</span></div>
  <p class="muted small">Each bar holds five sessions. Week 6 has three planned. Tap a week to see details. Minutes come from your session summaries.</p></section>
  ${movementHistory()}<section class="card pad"><div class="row"><h2>History</h2>${btn('todaycheck','Log today','textbtn','',today<0||today>83)}</div>
@@ -201,7 +203,7 @@ function progress(){
   const l=record(d.index),s=summary(d.index);
   return btn('open:'+d.index,`<span class="grow"><strong>${fmt(d.date)} · ${d.title}</strong><span>${[s.logged?s.status:'Check-in',l.minutes!=null?l.minutes+' min':'',l.weight?l.weight+' kg':'',l.waist?l.waist+' cm':'',s.pain!=='None'?'Pain reported':''].filter(Boolean).join(' · ')}</span></span>${icon('ChevronRight',17)}`,'calrow')
  }).join(''):'<p>Log your first movement or check-in to start a history. A partial workout counts as activity.</p>'}</section></div>
- <aside><section class="card pad"><h2>Keep a copy</h2><p>The log stays in this browser on this device. Clearing site data can erase it. Back up before changing devices or moving to GitHub Pages.</p>
+ <aside><section class="card pad"><h2>Keep a copy</h2><p>Keep a backup before pairing or changing devices. If sync is off, only this browser holds your log. Disconnect sync before restoring a backup.</p>
  <div class="stack tight">${btn('backup',icon('Download',17)+'Download backup','outline')+btn('import',icon('Upload',17)+'Restore backup','outline')}</div>
  <p class="muted small">Use JSON for transfers and Excel for reports. Excel edits stay in Excel. Keep backups and exports private.</p></section>
  <section class="card pad"><h2>Measure what matters</h2><p>Compare your steady reps, comfortable walking time and how your clothes fit. Weighing in is optional. Pick the same time of day each week.</p>${btn('goals','Training goals'+icon('ArrowRight',16),'textbtn')}</section></aside></div>`
@@ -232,7 +234,7 @@ function settings(){
  dialog('Profile & settings',`<form id="profile"><label>First name (optional)<input name="name" maxlength="25" autocomplete="given-name" placeholder="Personalize your greeting" value="${esc(profile.name)}"></label>
  ${num('water','Daily fluid reminder · glasses',profile.water,1,16,1,true)}
  <p>One glass is about 237 ml. Count water and other drinks. Adjust to your needs and medical advice.</p>
- ${submit('Save preferences')}</form><p>All logs and preferences are stored locally in this browser. If other people use your browser profile, they can see them. Back up regularly.</p>
+ ${submit('Save preferences')}</form><p>Stride stores a local log and, if you connect Google Sheets through Progress, syncs it to that sheet. If other people use your browser profile, they can see them. Back up regularly.</p>
  <div class="row">${btn('backup','Download backup','textbtn')}${btn('import','Restore backup','textbtn')}</div>`)
 }
 function preflight(){
@@ -405,6 +407,7 @@ function update(msg){save();close();render();if(msg)toast(msg)}
 document.addEventListener('submit',e=>{
  e.preventDefault();
  const f=e.target,fd=new FormData(f),get=k=>fd.get(k),n=k=>get(k)===''?null:Number(get(k));
+ if(f.id==='gs-form')return;
  if(f.id==='profile'){profile={name:get('name').trim(),water:n('water')};return update('Preferences saved')}
  if(idx>today)return;
  const l=entry(idx);
@@ -448,7 +451,8 @@ function validateBackup(s){
  const fail=()=>{throw new Error('Invalid backup')},obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
  const number=(v,max=999,min=0)=>{if(!Number.isFinite(v)||v<min||v>max)fail()};
  const validStrings=(v,a)=>{if(!a.includes(v))fail()};
- if(!obj(s)||s.version!==1||!obj(s.profile)||typeof s.profile.name!=='string'||s.profile.name.length>25||!obj(s.logs))fail();
+ if(!obj(s)||JSON.stringify(s).length>320000||Object.keys(s).some(k=>!['logs','version','profile'].includes(k))||s.version!==1||!obj(s.profile)||typeof s.profile.name!=='string'||s.profile.name.length>25||!obj(s.logs))fail();
+ if(Object.keys(s.profile).some(k=>!['name','water'].includes(k)))fail();
  number(s.profile.water,16,1);
  for(const [date,l] of Object.entries(s.logs)){
   const d=PLAN.find(x=>x.date===date);
@@ -464,7 +468,7 @@ function validateBackup(s){
    else if(k==='entries'&&obj(v)){
     for(const [id,x] of Object.entries(v)){
      if(!d.items.some(item=>item.id===id)||!obj(x))fail();
-     number(x.target,999,1);number(x.actual);validStrings(x.sets,[1,2]);validStrings(x.effort,['',...EFFORT]);validStrings(x.pain,PAIN)
+     if(Object.keys(x).some(k=>!['actual','target','pain','sets','effort'].includes(k)))fail();number(x.target,999,1);number(x.actual);validStrings(x.sets,[1,2]);validStrings(x.effort,['',...EFFORT]);validStrings(x.pain,PAIN)
     }
    }else fail()
   }
@@ -510,7 +514,7 @@ document.addEventListener('click',e=>{
  case 'recipe':return recipe(n);
  case 'eat':if(idx<=today){toggleList('meals',n);close();render();toast(record().meals.includes(n)?'Meal logged':'Meal removed')}return;
  case 'backup':return download('Stride-backup-'+localDate()+'.json',new Blob([JSON.stringify({version:1,profile,logs},null,2)],{type:'application/json'}));
- case 'import':return $('#import').click();
+ case 'import':if(window.StrideSheets?.connected())return dialog('Disconnect before restoring','<p>Sync first, then use the settings button on the Google Sheets card to disconnect. Restore the backup locally. Pair again to merge it with the cloud log.</p>');return $('#import').click();
  case 'restore':if(pending){logs=pending.logs;profile=pending.profile;pending=null;update('Backup restored')}return;
  case 'excel':
     try{download('Stride-Log-'+localDate()+'.xlsx',excelLog(logs,today))}

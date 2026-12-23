@@ -331,3 +331,21 @@ summary{font-size:14px;color:var(--teal);font-weight:700;cursor:pointer}
 .film{display:flex;justify-content:center;align-items:center;border-radius:15px;overflow:hidden;background:#102b32}
 .film video{display:block;width:100%;height:min(53dvh,580px);object-fit:contain}
 @media(max-width:420px){.follow{font-size:13px;padding:12px 10px}.follow span{font-size:12px}}
+
+/* Google Sheets connection. Keep connection status visible on any screen. */
+#syncPanel{padding:20px 22px;margin-bottom:var(--gap);background:#ebf7f0;border-color:#cfe7d8}
+#syncPanel.sync-alert{background:#fff6e7;border-color:#f4dfb7}
+.sheets-row,.sheets-btns,.sheets-icon,.sync-dot,#sheetSignal{display:flex;align-items:center}
+.sheets-row{gap:15px}.sheets-btns{gap:10px}
+.sheets-copy{flex:1;min-width:0}
+.sheets-copy h2{font-size:19px}
+.sheets-copy p,#syncPanel>p{font-size:14px;margin:4px 0 0;line-height:1.45}
+.sheets-icon,.sync-dot{justify-content:center;width:42px;height:42px;border-radius:13px;color:var(--teal);background:#fff;flex-shrink:0}
+.sync-dot{width:36px;height:36px;background:#ebf7f0;border-radius:50%}
+.sync-dot.pending{color:#265f8e;background:#e9f2ff}
+.sync-alert .sheets-icon,.sync-dot.warn{color:#98531c;background:#ffead0}
+.gs-diff{padding:12px 14px;margin:12px 0;border-radius:14px;background:var(--foam);font-size:14px;overflow-wrap:anywhere;line-height:1.6}
+#sheetSignal:empty{display:none}
+#gs-error{margin:0}
+#gs-token{font-size:16px}
+@media(max-width:650px){#syncPanel{padding:15px}.sheets-row{flex-wrap:wrap;gap:12px}.sheets-btns{flex-basis:100%}.sheets-btns>.primary{flex:1}.sheets-copy p{font-size:13px}.sheets-copy h2{font-size:18px}}
